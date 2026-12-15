@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="FitYear builds a 52 week general fitness plan around your actual life. One payment, no subscription.">
+<title>FitYear: a year of workouts built around your actual life</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="phone">
+
+  <!-- ============ SCREEN: HERO ============ -->
+  <section class="screen active" id="screen-hero" aria-labelledby="hero-title">
+    <div class="brand"><span class="dot" aria-hidden="true"></span><span class="name">FitYear</span></div>
+    <h1 id="hero-title">A year of workouts built around <span class="hl">your actual life.</span></h1>
+    <p class="sub">Answer a short interview about your days, your milestones and the ways past plans fell apart. FitYear builds the year around all of it.</p>
+    <div class="hero-card">
+      <div class="kicker">How it works</div>
+      <ul>
+        <li><b>1.</b> A short interview, plus a few safety questions. No fitness jargon.</li>
+        <li><b>2.</b> A free preview of your year, with your first week in full.</li>
+        <li><b>3.</b> If you like it, one payment unlocks all 52 weeks. Busy months get lighter weeks, not guilt.</li>
+      </ul>
+    </div>
+    <div class="card honest">
+      <h3>The honest bit</h3>
+      <p>FitYear is general fitness planning for adults. It is not medical advice, not a diagnosis, and not personal coaching. Nobody is watching your form or adjusting your plan as you go. We make no promises about weight loss or any other result. What you get is a clear, realistic year of sessions you can follow, adapt, or skip when life says so.</p>
+      <p class="price-line"><strong>US$19 one-time.</strong> Founding price US$9 for the first 100 buyers. No subscription, ever.</p>
+    </div>
+    <div class="cta">
+      <button class="btn-primary" id="btn-start" type="button">Start the interview</button>
+      <p class="scroll-note center">Free preview first. Pay only if it fits your life.</p>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN: INTERVIEW ============ -->
+  <section class="screen" id="screen-interview" aria-labelledby="q-title">
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <div class="q-kicker" id="q-kicker"></div>
+    <h2 id="q-title" tabindex="-1"></h2>
+    <p class="q-sub" id="q-sub"></p>
+    <div id="q-body"></div>
+    <p class="form-error" id="interview-error" role="alert" hidden></p>
+    <div class="cta">
+      <div class="btn-row">
+        <button class="btn-back" id="btn-back" type="button">Back</button>
+        <button class="btn-primary" id="btn-next" type="button">Continue</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN: FREE PREVIEW ============ -->
+  <section class="screen" id="screen-result" aria-labelledby="result-title">
+    <div class="brand"><span class="dot" aria-hidden="true"></span><span class="name">FitYear</span></div>
+    <h1 class="smaller" id="result-title" tabindex="-1">Your year, <span class="hl">at a glance.</span></h1>
+    <p class="sub" id="result-summary"></p>
+    <div class="chips" id="result-chips"></div>
+
+    <div class="card notice" id="screening-notice" hidden>
+      <h3 id="screening-title">Before you start</h3>
+      <p id="screening-message"></p>
+      <ul id="screening-reasons" class="plain-list"></ul>
+    </div>
+
+    <div id="preview-body">
+      <div class="card" id="card-ribbon">
+        <h3>Your year in phases</h3>
+        <p>Each month is coloured by the training block that runs through it. Blocks change every 4 weeks, and every 4th week is a lighter deload week.</p>
+        <div class="diagram" id="ribbon"></div>
+        <div class="legend" id="ribbon-legend"></div>
+      </div>
+
+      <div class="card" id="card-rhythm">
+        <h3>Your weekly rhythm</h3>
+        <p id="rhythm-note"></p>
+        <div class="diagram" id="rhythm"></div>
+      </div>
+
+      <div class="card" id="card-counts">
+        <h3>The shape of the year</h3>
+        <div id="counts" class="counts"></div>
+      </div>
+
+      <div class="card" id="card-rules">
+        <h3>Your plan, your rules</h3>
+        <p>These come straight from your interview. They are built into the weeks, not bolted on.</p>
+        <div id="rules" class="rules"></div>
+      </div>
+
+      <div class="card" id="card-sample">
+        <h3>Week 1, in full</h3>
+        <p>This is a real week from your plan, exactly as the paid weeks are written. Open a session to see the warmup, the main work, the low impact swaps and the stop rules.</p>
+        <div id="sample-weeks"></div>
+        <p class="remaining"><strong>The remaining 51 weeks are in the paid plan.</strong> This free preview shows week 1 only.</p>
+      </div>
+
+      <div class="card paywall" id="card-paywall">
+        <h3>Like what you see?</h3>
+        <p>The full plan has all 52 weeks with every session written out, a calendar file you can import, and a printable copy. One payment. No subscription, no account to manage.</p>
+        <div class="price">US$19 one-time</div>
+        <p>Founding price: US$9 for the first 100 buyers. The checkout page shows the price that applies to you before you pay.</p>
+        <button class="btn-primary" id="btn-checkout" type="button">Continue to checkout</button>
+        <p class="form-error light" id="checkout-error" role="alert" hidden></p>
+      </div>
+    </div>
+
+    <div class="cta">
+      <button class="btn-ghost bordered" id="btn-edit" type="button">Edit my answers</button>
+      <button class="btn-ghost" id="btn-restart" type="button">Start over</button>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN: STATUS ============ -->
+  <section class="screen" id="screen-status" aria-labelledby="status-title">
+    <div class="brand"><span class="dot" aria-hidden="true"></span><span class="name">FitYear</span></div>
+    <h1 class="smaller" id="status-title" tabindex="-1">One moment.</h1>
+    <p class="sub" id="status-message" role="status" aria-live="polite">Checking your order.</p>
+    <div class="cta">
+      <button class="btn-primary" id="btn-status-retry" type="button" hidden>Check again</button>
+      <button class="btn-ghost" id="btn-status-home" type="button">Back to the start</button>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN: PAID PLAN ============ -->
+  <section class="screen" id="screen-plan" aria-labelledby="plan-title">
+    <div class="brand"><span class="dot" aria-hidden="true"></span><span class="name">FitYear</span></div>
+    <h1 class="smaller" id="plan-title" tabindex="-1">Your year, <span class="hl">all of it.</span></h1>
+    <p class="sub" id="plan-summary"></p>
+    <div class="chips" id="plan-chips"></div>
+
+    <div class="card no-print" id="card-downloads">
+      <h3>Take it with you</h3>
+      <p>Import the calendar file, print the whole plan, or save your private link for later.</p>
+      <div class="stack">
+        <button class="btn-primary" id="btn-ics" type="button">Download calendar (.ics)</button>
+        <button class="btn-secondary" id="btn-print" type="button">Print / save PDF</button>
+        <button class="btn-secondary" id="btn-copy-link" type="button">Copy re-download link</button>
+      </div>
+      <p class="warn">Your re-download link opens this plan for anyone who has it. Treat it like a key: keep it private, and do not post it or forward it.</p>
+      <p class="form-error" id="plan-message" role="status" aria-live="polite" hidden></p>
+    </div>
+
+    <div class="card" id="card-plan-rhythm">
+      <h3>Your weekly rhythm</h3>
+      <div class="diagram" id="plan-rhythm"></div>
+    </div>
+
+    <div class="card" id="card-plan-rules">
+      <h3>Your plan, your rules</h3>
+      <div id="plan-rules" class="rules"></div>
+    </div>
+
+    <div id="plan-weeks"></div>
+
+    <div class="card disclaimer">
+      <h3>Please read this</h3>
+      <p>FitYear is general fitness planning for adults. It is not medical advice, not a diagnosis, and not personal coaching. It does not know your medical history beyond the short safety questions in the interview, and nobody is monitoring you as you train.</p>
+      <p>Stop a session and get medical help if you have chest pain or pressure, severe breathlessness, dizziness, fainting, or pain that feels sharp, sudden, or wrong. If something keeps hurting, talk to a clinician or a qualified physiotherapist before you push through it. Use the low impact swaps whenever you need them. Skipping a session is always an option.</p>
+      <p>Results vary from person to person and no result, including weight loss, is promised.</p>
+    </div>
+  </section>
+
+  <footer class="no-print">
+    <p>FitYear by Eve Count. General fitness planning for adults, not medical advice.</p>
+    <p class="footer-links">
+      <button class="linklike" type="button" data-legal="disclaimer">Disclaimer</button>
+      <button class="linklike" type="button" data-legal="terms">Terms</button>
+      <button class="linklike" type="button" data-legal="refunds">Refunds</button>
+    </p>
+  </footer>
+</div>
+
+<dialog id="legal-dialog" aria-labelledby="legal-title">
+  <h2 id="legal-title"></h2>
+  <div id="legal-body"></div>
+  <button class="btn-primary" id="btn-legal-close" type="button">Close</button>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
