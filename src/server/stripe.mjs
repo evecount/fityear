@@ -71,7 +71,7 @@ export function verifyWebhookSignature(rawBody, header, secret, { nowMs = Date.n
     .update(body)
     .digest();
   return signatures.some((sig) => {
-    if (!/^[0-9a-fA-F]+$/.test(sig)) return false;
+    if (!/^[0-9a-fA-F]+$/.test(sig) || sig.length % 2) return false;
     const given = Buffer.from(sig, 'hex');
     return given.length === expected.length && timingSafeEqual(given, expected);
   });

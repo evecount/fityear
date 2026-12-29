@@ -106,16 +106,17 @@ plan until you attest that a clinician has cleared you for general
 exercise. We may refuse or refund an order if answers appear to be false
 or the product is being misused. [GWEN: keep or soften?]
 
-**Price and payment.** US$19 one time; US$9 founding price for the first
-100 buyers. [Confirm currency, tax handling, and whether the founding
-count is shown publicly.] Payment is processed by Stripe; we never see or
-store your card details. No subscription is created and nothing renews.
+**Price and payment.** US$19 one time. The earlier US$9 founding offer is
+switched off until Gwen decides to turn it back on with a matching Stripe
+price. [Confirm currency and tax handling.] Payment is processed by
+Stripe; we never see or store your card details. No subscription is
+created and nothing renews.
 
 **Delivery.** Your plan is generated from the answers bound to your order
-and delivered [immediately after payment / by email link]. [State how long
-the link works, how many re-downloads, and what happens if the email goes
-missing. The code can regenerate the identical plan from stored answers,
-so re-delivery is cheap to promise — decide the window.]
+and delivered on this site after payment. A signed download link is also
+emailed to the address collected by Stripe. The link works while the order
+is paid and stops after a full refund. [State re-download and missing-email
+support. The code can regenerate the identical plan from stored answers.]
 
 **Your answers, your plan.** The plan is only as good as the answers. If
 you made a mistake in the interview, contact [support email] within

@@ -1,5 +1,11 @@
 # FitYear build report, 13 Dec 2026
 
+> Later alignment (this branch): US$19 is the active price, the US$9
+> founding offer is off by default, webhooks stay at `/api/stripe/webhook`,
+> paid orders can persist in Turso, and a confirmed payment emails an
+> HMAC-signed download link through Resend. See `docs/STRIPE_LAYER.md`.
+> Refund-policy wording is still open.
+
 Local build only, in `~/workspace/fityear-build/`. Nothing pushed, deployed,
 or charged. Stripe connector sign-in was expired and no Stripe call was made.
 No secret values anywhere; test fixtures are obviously fake. The live public

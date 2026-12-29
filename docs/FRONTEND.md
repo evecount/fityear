@@ -20,10 +20,9 @@ sample week even if a server sent more.
 
 Copy notes: no em dashes anywhere, honest positioning on the hero
 (general fitness planning, not medical advice, not coaching, no
-weight-loss or other result promises), prices US$19 one-time and US$9
-founding for the first 100, no subscription. The page never claims the
-founding price is still available; it says checkout shows the price that
-applies.
+weight-loss or other result promises), price US$19 one-time, no
+subscription. The US$9 founding offer is switched off and is not
+advertised.
 
 ## Flow
 
@@ -68,7 +67,8 @@ applies.
    not merged), expandable sessions with warmup, main work, prescriptions,
    cues, low impact swaps, cooldown and stop rules, rhythm, rules, and a
    full disclaimer card. Buttons: Download calendar (.ics) as a blob with
-   the Bearer header, Print / save PDF, Copy re-download link.
+   the Bearer header, Print / save PDF, Copy re-download link. An emailed
+   `?orderId=&sig=` link loads the same plan through `/api/download/plan`.
    - Print: `@media print` shows only the plan, opens every session first
      (and closes them again after), page break before each month and
      before the disclaimer, no nav, buttons or footer.

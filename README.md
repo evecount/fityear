@@ -1,12 +1,11 @@
 # FitYear (working name), local build
 
 First Eve Count single-use Stripe tool: a personalised 52-week workout
-calendar, paid once, no subscription. US$19 standard, US$9 founding for the
-first 100 buyers (decided 10 Dec 2026). Built locally 13 Dec 2026.
+calendar, paid once, no subscription. Active price is US$19 one-time.
+The earlier US$9 founding offer is switched off by default.
 
-**Not launched.** No Stripe product, no deploy, no public push. The public
-prototype in `~/workspace/fityear/` is untouched and must not receive this
-code: the paid session library is server-side only.
+**Not launched.** No deploy, no public push, no live webhook. The paid
+session library is server-side only.
 
 ## Run locally
 
@@ -18,8 +17,10 @@ npm start         # http://localhost:3000, preview works, checkout 503s
                   # clearly until Stripe env vars are set (names in .env.example)
 ```
 
-Set `DATA_FILE` for a persistent JSON order store; without it orders are
-in memory only.
+Set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` for persistent orders, or
+`DATA_FILE` for a local JSON store. Without either, orders are in memory
+only. Download email is skipped until `RESEND_API_KEY`, `EMAIL_FROM` and
+`DOWNLOAD_LINK_SECRET` are set.
 
 ## Shape
 
@@ -27,10 +28,11 @@ in memory only.
   Server-side only.
 - `src/server/` one Node service: static frontend, `/api/preview`,
   `/api/checkout`, signature-verified `/api/stripe/webhook`, token-gated
-  `/api/plan` and `/api/plan.ics`. Reusable layer for the next tools.
+  `/api/plan` and `/api/plan.ics`, HMAC-signed `/api/download`. Reusable
+  payment and delivery layer for the next tools.
 - `public/` static interview, free preview (week 1 only), paid plan,
   print/PDF stylesheet, calendar download, private re-download link.
 - `docs/` SESSION_LIBRARY, DRAFT_COPY, STRIPE_LAYER, FRONTEND, HOSTING.
 
-Start with `BUILD_REPORT.md` for what is tested, what blocks taking money,
-and the decisions Gwen still owns.
+Start with `docs/STRIPE_LAYER.md` for checkout, webhook events, env var
+names, and the decisions still left open.

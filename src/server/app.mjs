@@ -1,11 +1,15 @@
 // FitYear server: preview, one-time Stripe Checkout, signature-verified
-// webhook, token-gated plan + ICS, static files. Node built-ins only.
+// webhook, token-gated plan + ICS, HMAC-signed download, static files.
+// Node built-ins only.
 //
 // Paid generation happens HERE, server-side, from answers stored at checkout
 // time. The browser never receives the plan logic's paid output without a
-// token whose order a verified webhook has marked paid.
+// token whose order a verified webhook has marked paid, or a valid signed
+// download link. Buyer answers stay on this server; Stripe receives the
+// orderId only.
 //
-// createApp({ store, stripe, core, config, now }) -> (req, res) handler.
+// createApp({ store, stripe, fetchImpl, core, config, now, log })
+//   -> (req, res) handler.
 // `core` is injected (main.mjs passes ../core/index.mjs) so tests can use a
 // small fake. `stripe` may be omitted; a REST client is then built from
 // config. `now` returns epoch ms and is injectable for tests.
@@ -17,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { DEFAULTS, missingStripeEnv } from './config.mjs';
 import { createMemoryStore } from './store.mjs';
 import { createStripeClient, verifyWebhookSignature } from './stripe.mjs';
+import { downloadUrl, sendDownloadEmail, verifyDownloadToken } from './email.mjs';
 
 const DEFAULT_PUBLIC_DIR = resolve(fileURLToPath(new URL('../../public', import.meta.url)));
 
@@ -61,24 +66,44 @@ const fail = (res, status, error, message, extra = {}) =>
 async function readBody(req, maxBytes) {
   const chunks = [];
   let size = 0;
+  let tooLarge = false;
   for await (const chunk of req) {
     size += chunk.length;
     if (size > maxBytes) {
-      const err = new Error('body too large');
-      err.code = 'BODY_TOO_LARGE';
-      throw err;
+      // Keep draining but stop buffering, so the client still gets a clean
+      // 413 instead of a reset socket; give up entirely on absurd bodies.
+      tooLarge = true;
+      chunks.length = 0;
+      if (size > maxBytes + 4 * 1024 * 1024) { req.destroy(); break; }
+      continue;
     }
     chunks.push(chunk);
+  }
+  if (tooLarge) {
+    const err = new Error('body too large');
+    err.code = 'BODY_TOO_LARGE';
+    throw err;
   }
   return Buffer.concat(chunks);
 }
 
-export function createApp({ store = createMemoryStore(), stripe, core, config = {}, now = () => Date.now() } = {}) {
+function sessionEmail(session) {
+  const email = session?.customer_details?.email || session?.customer_email || '';
+  return typeof email === 'string' && email.includes('@') ? email.trim() : '';
+}
+
+export function createApp({
+  store = createMemoryStore(), stripe, fetchImpl, core, config = {}, now = () => Date.now(),
+  log = console,
+} = {}) {
   if (!core) throw new Error('createApp requires an injected core (see src/core/index.mjs)');
   const cfg = { ...DEFAULTS, ...config, rateLimits: { ...DEFAULTS.rateLimits, ...(config.rateLimits ?? {}) } };
   const publicDir = cfg.publicDir ? resolve(cfg.publicDir) : DEFAULT_PUBLIC_DIR;
   let stripeClient = stripe ?? null;
-  const getStripe = () => (stripeClient ??= createStripeClient({ secretKey: cfg.stripeSecretKey }));
+  const getStripe = () => (stripeClient ??= createStripeClient({
+    secretKey: cfg.stripeSecretKey,
+    ...(fetchImpl ? { fetchImpl } : {}),
+  }));
 
   // Fixed-window per-IP rate limits. In-memory, so per instance (documented).
   const buckets = new Map(); // `${name}:${ip}` -> { count, windowStart }
@@ -110,7 +135,7 @@ export function createApp({ store = createMemoryStore(), stripe, core, config = 
     let raw;
     try {
       raw = await readBody(req, cfg.maxBodyBytes);
-    } catch (e) {
+    } catch {
       fail(res, 413, 'body_too_large', 'Request body too large.');
       return null;
     }
@@ -134,18 +159,29 @@ export function createApp({ store = createMemoryStore(), stripe, core, config = 
     return { answers: result.answers, screening: core.assessScreening(result.answers) };
   }
 
-  function orderFromToken(req) {
+  async function orderFromToken(req) {
     const m = /^Bearer\s+(.+)$/i.exec(req.headers.authorization ?? '');
     if (!m) return { error: [401, 'missing_token', 'An access token is required.'] };
-    const order = store.getOrderByTokenHash(sha256Hex(m[1].trim()));
+    const order = await store.getOrderByTokenHash(sha256Hex(m[1].trim()));
     if (!order) return { error: [401, 'invalid_token', 'That access token is not recognised.'] };
     return { order };
   }
 
-  // Paid, not revoked. Returns the order or null after replying.
-  function requirePaidOrder(req, res) {
-    const { order, error } = orderFromToken(req);
-    if (error) { fail(res, ...error); return null; }
+  async function orderFromSignedLink(url) {
+    if (!cfg.downloadLinkSecret) {
+      return { error: [503, 'download_not_configured', 'Download links are not configured yet.'] };
+    }
+    const orderId = url.searchParams.get('orderId') || '';
+    const sig = url.searchParams.get('sig') || '';
+    if (!orderId || !verifyDownloadToken(orderId, sig, cfg.downloadLinkSecret)) {
+      return { error: [403, 'invalid_download_link', 'That download link is not valid.'] };
+    }
+    const order = await store.getOrder(orderId);
+    if (!order) return { error: [404, 'not_found', 'Not found.'] };
+    return { order };
+  }
+
+  function paidOrReply(res, order) {
     if (order.status === 'refunded') {
       fail(res, 403, 'entitlement_revoked', 'This order was refunded, so the plan is no longer available.');
       return null;
@@ -155,6 +191,41 @@ export function createApp({ store = createMemoryStore(), stripe, core, config = 
       return null;
     }
     return order;
+  }
+
+  // Paid, not revoked. Returns the order or null after replying.
+  async function requirePaidOrder(req, res) {
+    const { order, error } = await orderFromToken(req);
+    if (error) { fail(res, ...error); return null; }
+    return paidOrReply(res, order);
+  }
+
+  async function requirePaidSignedOrder(req, res, url) {
+    if (rateLimited('download', clientIp(req))) {
+      fail(res, 429, 'rate_limited', 'Too many downloads; try again in a few minutes.');
+      return null;
+    }
+    const { order, error } = await orderFromSignedLink(url);
+    if (error) { fail(res, ...error); return null; }
+    return paidOrReply(res, order);
+  }
+
+  function sendPlan(res, order) {
+    return sendJson(res, 200, {
+      orderId: order.id, tier: order.tier,
+      plan: core.generatePlan(order.answers), disclaimer: core.DISCLAIMER,
+    });
+  }
+
+  function sendIcs(res, order) {
+    const ics = core.planToICS(core.generatePlan(order.answers), {});
+    securityHeaders(res, { api: true });
+    res.writeHead(200, {
+      'Content-Type': 'text/calendar; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="fityear.ics"',
+      'Cache-Control': 'no-store',
+    });
+    return res.end(ics);
   }
 
   async function handlePreview(req, res) {
@@ -185,99 +256,141 @@ export function createApp({ store = createMemoryStore(), stripe, core, config = 
     }
     const missing = missingStripeEnv(cfg);
     if (missing.length) {
-      return fail(res, 503, 'stripe_not_configured', 'Payments are not configured yet.', { missing });
+      return fail(res, 503, 'stripe_not_configured', 'Payments are not configured yet. Nothing has been charged.', { missing });
     }
 
     const accessToken = randomBytes(32).toString('base64url');
-    const order = store.createOrderWithReservation(
+    const order = await store.createOrderWithReservation(
       { id: `ord_${randomUUID()}`, answers, accessTokenHash: sha256Hex(accessToken) },
       {
+        foundingEnabled: Boolean(cfg.foundingEnabled),
         foundingCap: cfg.foundingCap, nowMs: now(), reservationTtlMs: cfg.reservationTtlMs,
-        foundingAmountUsd: cfg.foundingAmountUsd, standardAmountUsd: cfg.standardAmountUsd,
+        foundingAmountCents: cfg.foundingAmountCents, amountCents: cfg.amountCents,
+        currency: cfg.currency,
       },
     );
 
+    const price = order.tier === 'founding' ? cfg.priceFounding : cfg.priceStandard;
     let session;
     try {
       session = await getStripe().createCheckoutSession({
         mode: 'payment', // one-time only, never a subscription
-        line_items: [{
-          price: order.tier === 'founding' ? cfg.priceFounding : cfg.priceStandard,
-          quantity: 1,
-        }],
+        line_items: [{ price, quantity: 1 }], // server chooses the price
         client_reference_id: order.id,
         metadata: { orderId: order.id }, // orderId ONLY: answers stay on this server
         payment_intent_data: { metadata: { orderId: order.id } },
+        allow_promotion_codes: false, // a discounted amount must not unlock the product
         expires_at: Math.floor((now() + cfg.checkoutSessionTtlMs) / 1000),
         success_url: `${cfg.publicBaseUrl}${cfg.successPath}?orderId=${encodeURIComponent(order.id)}`,
         cancel_url: `${cfg.publicBaseUrl}${cfg.cancelPath}`,
       }, { idempotencyKey: `fityear-checkout-${order.id}` });
-    } catch (e) {
-      store.updateOrder(order.id, { status: 'checkout_failed' }); // frees any founding slot
+    } catch {
+      await store.updateOrder(order.id, { status: 'checkout_failed' }); // frees any founding slot
       return fail(res, 502, 'stripe_error', 'Could not start checkout. Please try again.');
     }
-    store.updateOrder(order.id, { checkoutSessionId: session.id });
+    await store.updateOrder(order.id, { checkoutSessionId: session.id });
 
     // The token is returned once, here. It is inactive until the webhook
-    // confirms payment, and only its hash is stored.
+    // confirms payment, and only its hash is stored. The success URL carries
+    // the orderId only. After payment, a signed download link is emailed.
     sendJson(res, 200, {
       orderId: order.id,
       tier: order.tier,
       amountUsd: order.amountUsd,
+      amountCents: order.amountCents,
+      currency: order.currency,
       checkoutUrl: session.url,
       accessToken,
     });
   }
 
-  function markPaidFromSession(session) {
+  async function emailPaidOrder(order) {
+    const to = order?.email || order?.answers?.email;
+    if (!to || order.emailSentAt) return;
+    if (!cfg.downloadLinkSecret || !cfg.publicBaseUrl) {
+      log.warn?.('Download email skipped (DOWNLOAD_LINK_SECRET or PUBLIC_BASE_URL unset).');
+      return;
+    }
+    // Land on the site with the signed query so the buyer can open the plan.
+    // The HMAC is over orderId only. Answers and the access token stay off
+    // this URL.
+    const url = downloadUrl(cfg.publicBaseUrl, order.id, cfg.downloadLinkSecret, {
+      pathname: '/',
+    });
+    const result = await sendDownloadEmail({
+      config: cfg,
+      fetchImpl: fetchImpl ?? globalThis.fetch,
+      to,
+      name: order.answers?.name,
+      title: 'your FitYear plan',
+      url,
+      productLine: 'Thank you for your purchase. Your FitYear plan is ready:',
+      extraLines: [
+        'This is general fitness planning for adults, not medical advice or coaching. No result is promised.',
+        'You can also download the calendar file from the plan page.',
+      ],
+      log,
+    });
+    if (result.sent) await store.updateOrder(order.id, { emailSentAt: now() });
+  }
+
+  async function markPaidFromSession(session) {
     const orderId = session.client_reference_id || session.metadata?.orderId;
-    const order = orderId ? store.getOrder(orderId) : null;
-    if (!order || order.status === 'paid' || order.status === 'refunded') return;
+    const order = orderId ? await store.getOrder(orderId) : null;
+    if (!order || order.status === 'refunded') return;
+    if (order.status === 'paid') {
+      await emailPaidOrder(order);
+      return;
+    }
     if (session.payment_status !== 'paid') return;
     if (order.checkoutSessionId && session.id && order.checkoutSessionId !== session.id) return;
-    // Defence in depth: the session must be for the amount this order was
-    // priced at, when Stripe reports it.
-    if (session.amount_total != null && session.amount_total !== order.amountUsd * 100) return;
-    if (session.currency && session.currency !== 'usd') return;
-    store.updateOrder(order.id, {
-      status: 'paid', // confirms any founding slot permanently
+    // Defence in depth: the session must be for the amount and currency this
+    // order was priced at. A discounted or wrong-currency price grants
+    // nothing, which is why promo codes stay off.
+    if (session.amount_total != null && session.amount_total !== order.amountCents) return;
+    if (session.currency && String(session.currency).toLowerCase() !== String(order.currency).toLowerCase()) return;
+    const email = sessionEmail(session) || order.email;
+    const paid = await store.updateOrder(order.id, {
+      status: 'paid',
       paidAt: now(),
       paymentIntentId: typeof session.payment_intent === 'string'
         ? session.payment_intent : session.payment_intent?.id ?? order.paymentIntentId,
       checkoutSessionId: session.id ?? order.checkoutSessionId,
+      ...(email ? { email } : {}),
     });
+    await emailPaidOrder(paid ?? { ...order, status: 'paid', email });
   }
 
-  function applyWebhookEvent(event) {
+  async function applyWebhookEvent(event) {
     const obj = event.data?.object ?? {};
     switch (event.type) {
       case 'checkout.session.completed':
       case 'checkout.session.async_payment_succeeded':
-        markPaidFromSession(obj);
+        await markPaidFromSession(obj);
         break;
       case 'checkout.session.expired': {
         const orderId = obj.client_reference_id || obj.metadata?.orderId;
-        const order = orderId ? store.getOrder(orderId) : null;
-        if (order?.status === 'pending') store.updateOrder(order.id, { status: 'expired' });
+        const order = orderId ? await store.getOrder(orderId) : null;
+        if (order?.status === 'pending') await store.updateOrder(order.id, { status: 'expired' });
         break;
       }
       case 'charge.refunded': {
-        const order = store.getOrderByPaymentIntent(
+        const order = await store.getOrderByPaymentIntent(
           typeof obj.payment_intent === 'string' ? obj.payment_intent : obj.payment_intent?.id);
         if (!order) break;
         const fullyRefunded = obj.refunded === true
           || (obj.amount != null && obj.amount_refunded >= obj.amount);
         if (fullyRefunded && order.status === 'paid') {
-          store.updateOrder(order.id, { status: 'refunded', refundedAt: now() });
+          await store.updateOrder(order.id, { status: 'refunded', refundedAt: now() });
         }
         break;
       }
       case 'payment_intent.payment_failed': {
-        const order = (obj.metadata?.orderId && store.getOrder(obj.metadata.orderId))
-          || store.getOrderByPaymentIntent(obj.id);
+        const order = (obj.metadata?.orderId && await store.getOrder(obj.metadata.orderId))
+          || await store.getOrderByPaymentIntent(obj.id);
         if (order && order.status === 'pending') {
           // Record only: the buyer may still retry inside the same session.
-          store.updateOrder(order.id, {
+          await store.updateOrder(order.id, {
             lastPaymentFailure: {
               at: now(),
               code: obj.last_payment_error?.code ?? null,
@@ -309,11 +422,11 @@ export function createApp({ store = createMemoryStore(), stripe, core, config = 
       return fail(res, 400, 'invalid_json', 'Webhook body is not JSON.');
     }
     if (!event?.id || !event?.type) return fail(res, 400, 'invalid_event', 'Webhook event has no id/type.');
-    // Idempotent by event id. Synchronous check -> apply -> record, so a
-    // duplicate delivery in this process cannot double-apply.
-    if (!store.hasProcessedEvent(event.id)) {
-      applyWebhookEvent(event);
-      store.recordProcessedEvent(event.id);
+    // Idempotent by event id. Check -> apply -> record, so a duplicate
+    // delivery cannot double-apply a payment mutation.
+    if (!(await store.hasProcessedEvent(event.id))) {
+      await applyWebhookEvent(event);
+      await store.recordProcessedEvent(event.id);
     }
     sendJson(res, 200, { received: true });
   }
@@ -355,33 +468,36 @@ export function createApp({ store = createMemoryStore(), stripe, core, config = 
       const route = `${req.method} ${pathname}`;
 
       if (route === 'GET /api/health') {
-        return sendJson(res, 200, { ok: true, service: 'fityear', stripeConfigured: missingStripeEnv(cfg).length === 0 });
+        return sendJson(res, 200, {
+          ok: true, service: 'fityear',
+          stripeConfigured: missingStripeEnv(cfg).length === 0,
+        });
       }
       if (route === 'POST /api/preview') return await handlePreview(req, res);
       if (route === 'POST /api/checkout') return await handleCheckout(req, res);
       if (route === 'POST /api/stripe/webhook') return await handleWebhook(req, res);
       if (route === 'GET /api/plan') {
-        const order = requirePaidOrder(req, res);
+        const order = await requirePaidOrder(req, res);
         if (!order) return;
-        return sendJson(res, 200, {
-          orderId: order.id, tier: order.tier,
-          plan: core.generatePlan(order.answers), disclaimer: core.DISCLAIMER,
-        });
+        return sendPlan(res, order);
       }
       if (route === 'GET /api/plan.ics') {
-        const order = requirePaidOrder(req, res);
+        const order = await requirePaidOrder(req, res);
         if (!order) return;
-        const ics = core.planToICS(core.generatePlan(order.answers), {});
-        securityHeaders(res, { api: true });
-        res.writeHead(200, {
-          'Content-Type': 'text/calendar; charset=utf-8',
-          'Content-Disposition': 'attachment; filename="fityear.ics"',
-          'Cache-Control': 'no-store',
-        });
-        return res.end(ics);
+        return sendIcs(res, order);
+      }
+      if (route === 'GET /api/download') {
+        const order = await requirePaidSignedOrder(req, res, url);
+        if (!order) return;
+        return sendIcs(res, order);
+      }
+      if (route === 'GET /api/download/plan') {
+        const order = await requirePaidSignedOrder(req, res, url);
+        if (!order) return;
+        return sendPlan(res, order);
       }
       if (route === 'GET /api/order-status') {
-        const { order, error } = orderFromToken(req);
+        const { order, error } = await orderFromToken(req);
         // A token that does not match the asked-about order learns nothing.
         if (error || order.id !== url.searchParams.get('orderId')) {
           return fail(res, 404, 'not_found', 'Not found.');
@@ -391,7 +507,7 @@ export function createApp({ store = createMemoryStore(), stripe, core, config = 
       if (pathname.startsWith('/api/')) return fail(res, 404, 'not_found', 'Not found.');
       if (req.method === 'GET' || req.method === 'HEAD') return await serveStatic(req, res, pathname);
       return fail(res, 405, 'method_not_allowed', 'Method not allowed.');
-    } catch (e) {
+    } catch {
       if (!res.headersSent) fail(res, 500, 'internal_error', 'Something went wrong.');
       else res.end();
     }
