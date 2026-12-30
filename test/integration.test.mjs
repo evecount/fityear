@@ -8,8 +8,10 @@ import * as core from '../src/core/index.mjs';
 import { createApp } from '../src/server/app.mjs';
 import { createMemoryStore } from '../src/server/store.mjs';
 import { createStripeClient } from '../src/server/stripe.mjs';
+import { signDownloadToken } from '../src/server/email.mjs';
 
 const SECRET = 'whsec_fake_integration_only';
+const DOWNLOAD_SECRET = 'download_fake_integration_only';
 const answers = {
   pattern: 'desk', days: 3, length: 40, equipment: 'home',
   styles: ['strength', 'running', 'yoga'], milestones: ['none'], milestoneMonth: null,
@@ -17,21 +19,30 @@ const answers = {
   screening: { adult: true, redFlags: [], clinicianClearance: false, painLimitations: true },
 };
 
-test('real preview -> checkout -> signed webhook -> 52-week plan + ICS', async () => {
+test('real preview -> checkout -> signed webhook -> 52-week plan + ICS + signed download', async () => {
   const clock = { t: 1_800_000_000_000 };
   const stripeCalls = [];
+  const resendCalls = [];
   const fakeFetch = async (url, init) => {
+    if (String(url).includes('api.resend.com')) {
+      resendCalls.push(JSON.parse(init.body));
+      return new Response(JSON.stringify({ id: 'email_fake_int' }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
     stripeCalls.push({ url, init });
     return new Response(JSON.stringify({ id: 'cs_fake_int', url: 'https://checkout.stripe.test/int' }),
       { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
   const store = createMemoryStore();
   const handler = createApp({
-    store, core, now: () => clock.t,
+    store, core, now: () => clock.t, fetchImpl: fakeFetch,
+    log: { warn() {}, error() {} },
     config: {
       stripeSecretKey: 'sk_test_fake_only', stripeWebhookSecret: SECRET,
       priceStandard: 'price_fake_standard', priceFounding: 'price_fake_founding',
-      publicBaseUrl: 'https://example.test',
+      publicBaseUrl: 'https://example.test', downloadLinkSecret: DOWNLOAD_SECRET,
+      resendApiKey: 're_fake_only', emailFrom: 'FitYear <noreply@example.test>',
+      amountCents: 1900, foundingEnabled: false,
     },
     stripe: createStripeClient({ secretKey: 'sk_test_fake_only', fetchImpl: fakeFetch }),
   });
@@ -43,11 +54,14 @@ test('real preview -> checkout -> signed webhook -> 52-week plan + ICS', async (
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
   try {
-    // static frontend serves, and contains no session library
     const home = await (await fetch(base + '/')).text();
     assert.match(home, /FitYear/);
+    assert.doesNotMatch(home, /Founding price/);
+    assert.match(home, /US\$19 one-time/);
     const js = await (await fetch(base + '/app.js')).text();
     assert.ok(!js.includes('goblet squat'), 'session library leaked to client');
+    assert.ok(!js.includes('founding price of US$9'), 'founding offer advertised while switched off');
+    assert.ok(js.includes('Under 18'), 'under-18 screening reason should be human-readable');
 
     const preview = await (await post('/api/preview', { answers })).json();
     assert.equal(preview.screening.status, 'ok');
@@ -55,28 +69,37 @@ test('real preview -> checkout -> signed webhook -> 52-week plan + ICS', async (
     assert.equal(preview.preview.counts.weeks, 52);
     assert.equal(preview.preview.phases.length, 12);
 
-    // red flag without clearance refused by real core, no Stripe call
     const refused = await post('/api/checkout', { answers: { ...answers,
       screening: { adult: true, redFlags: ['chest_pain_or_pressure'], clinicianClearance: false, painLimitations: false } } });
     assert.equal(refused.status, 422);
     assert.equal(stripeCalls.length, 0);
 
+    const underAge = await post('/api/checkout', { answers: { ...answers,
+      screening: { adult: false, redFlags: [], clinicianClearance: false, painLimitations: false } } });
+    assert.equal(underAge.status, 422);
+    assert.equal(stripeCalls.length, 0);
+
     const co = await (await post('/api/checkout', { answers })).json();
-    assert.equal(co.tier, 'founding');
-    assert.equal(co.amountUsd, 9);
+    assert.equal(co.tier, 'standard');
+    assert.equal(co.amountUsd, 19);
+    assert.equal(co.amountCents, 1900);
+    const form = new URLSearchParams(stripeCalls[0].init.body);
+    assert.equal(form.get('line_items[0][price]'), 'price_fake_standard');
+    assert.ok(!stripeCalls[0].init.body.includes('painLimitations'));
     assert.equal((await fetch(base + '/api/plan', { headers: { Authorization: `Bearer ${co.accessToken}` } })).status, 402);
 
-    const order = store.getOrder(co.orderId);
+    const order = await store.getOrder(co.orderId);
     const event = { id: 'evt_fake_int_1', type: 'checkout.session.completed', data: { object: {
       id: order.checkoutSessionId, client_reference_id: order.id, metadata: { orderId: order.id },
-      payment_status: 'paid', payment_intent: 'pi_fake_int', amount_total: 900, currency: 'usd',
+      payment_status: 'paid', payment_intent: 'pi_fake_int', amount_total: 1900, currency: 'usd',
+      customer_details: { email: 'buyer@example.test' },
     } } };
     const raw = JSON.stringify(event);
     const t = Math.floor(clock.t / 1000);
     const sig = createHmac('sha256', SECRET).update(`${t}.${raw}`).digest('hex');
     assert.equal((await post('/api/stripe/webhook', raw, { 'Stripe-Signature': `t=${t},v1=${sig}` })).status, 200);
-    // duplicate delivery is a no-op
     assert.equal((await post('/api/stripe/webhook', raw, { 'Stripe-Signature': `t=${t},v1=${sig}` })).status, 200);
+    assert.equal(resendCalls.length, 1);
 
     const paid = await (await fetch(base + '/api/plan', { headers: { Authorization: `Bearer ${co.accessToken}` } })).json();
     assert.equal(paid.plan.weeks.length, 52);
@@ -86,6 +109,19 @@ test('real preview -> checkout -> signed webhook -> 52-week plan + ICS', async (
     assert.match(ics, /BEGIN:VCALENDAR/);
     assert.ok((ics.match(/BEGIN:VEVENT/g) || []).length > 100);
     assert.ok(ics.includes('\r\n'));
+
+    const downloadSig = signDownloadToken(co.orderId, DOWNLOAD_SECRET);
+    const signedPlan = await fetch(`${base}/api/download/plan?orderId=${encodeURIComponent(co.orderId)}&sig=${encodeURIComponent(downloadSig)}`);
+    assert.equal(signedPlan.status, 200);
+    assert.equal((await signedPlan.json()).plan.weeks.length, 52);
+
+    const refund = { id: 'evt_fake_int_refund', type: 'charge.refunded', data: { object: {
+      payment_intent: 'pi_fake_int', refunded: true, amount: 1900, amount_refunded: 1900,
+    } } };
+    const refundRaw = JSON.stringify(refund);
+    const refundSig = createHmac('sha256', SECRET).update(`${t}.${refundRaw}`).digest('hex');
+    assert.equal((await post('/api/stripe/webhook', refundRaw, { 'Stripe-Signature': `t=${t},v1=${refundSig}` })).status, 200);
+    assert.equal((await fetch(`${base}/api/download/plan?orderId=${encodeURIComponent(co.orderId)}&sig=${encodeURIComponent(downloadSig)}`)).status, 403);
   } finally {
     await new Promise((r) => server.close(r));
   }

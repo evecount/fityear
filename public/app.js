@@ -244,6 +244,7 @@ var screening = { adult: null, redFlags: [], noneApply: false, clinicianClearanc
 var stepIndex = 0;
 var currentToken = null;      /* in memory; a fragment token is not copied into storage */
 var currentOrderId = null;
+var currentDownloadSig = null; /* HMAC from the emailed link; never stored */
 var busyRequest = false;
 
 function payload(){
@@ -663,7 +664,12 @@ function screeningBlocked(status){
 function reasonText(r){
   var t = asText(r);
   var known = RED_FLAGS.filter(function(f){ return f.id === t; })[0];
-  return known ? known.label : t;
+  if (known) return known.label;
+  if (t === "under_18") return "Under 18";
+  if (t === "pain_limitations") return "Pain or movement limitations";
+  /* Hide leftover machine codes so a buyer never sees under_18. */
+  if (/^[a-z0-9_]+$/.test(t)) return "";
+  return t;
 }
 function showScreeningNotice(scr, fallbackMessage){
   var notice = $("screening-notice");
@@ -850,10 +856,26 @@ function renderPlan(raw){
   showMessage("plan-message", "");
   showScreen("plan", "plan-title");
 }
+function signedQuery(orderId, sig){
+  return "orderId=" + encodeURIComponent(orderId) + "&sig=" + encodeURIComponent(sig);
+}
 function fetchPlan(token){
   currentToken = token;
+  currentDownloadSig = null;
   statusScreen("One moment.", "Loading your plan.", false);
   return api("/api/plan", { token: token }).then(function(res){
+    if (res.ok && res.data){ renderPlan(res.data); return true; }
+    statusScreen("We could not open that plan.",
+      res.networkError || apiErrorText(res.status, res.data), true);
+    return false;
+  });
+}
+function fetchSignedPlan(orderId, sig){
+  currentOrderId = orderId;
+  currentDownloadSig = sig;
+  currentToken = null;
+  statusScreen("One moment.", "Opening your plan from the download link.", false);
+  return api("/api/download/plan?" + signedQuery(orderId, sig)).then(function(res){
     if (res.ok && res.data){ renderPlan(res.data); return true; }
     statusScreen("We could not open that plan.",
       res.networkError || apiErrorText(res.status, res.data), true);
@@ -867,7 +889,7 @@ function pollOrder(orderId, token, attempt){
   currentOrderId = orderId; currentToken = token;
   if (!token){
     statusScreen("We need your private link.",
-      "This browser does not have the access token for that order, so we cannot check it or open the plan. Open the private re-download link from your receipt, or use the browser you checked out in.", false);
+      "This browser does not have the access token for that order, so we cannot check it or open the plan. Open the download link from your email, or use the browser you checked out in.", false);
     return;
   }
   statusScreen("One moment.", attempt ? "Still confirming your payment. This can take a few seconds."
@@ -894,9 +916,14 @@ function pollOrder(orderId, token, attempt){
   });
 }
 function downloadIcs(){
-  if (!currentToken){ showMessage("plan-message", "Open your plan from your private link first."); return; }
+  if (!currentToken && !(currentOrderId && currentDownloadSig)){
+    showMessage("plan-message", "Open your plan from your private link first."); return;
+  }
   var btn = $("btn-ics"); btn.disabled = true;
-  api("/api/plan.ics", { token: currentToken, blob: true }).then(function(res){
+  var req = currentToken
+    ? api("/api/plan.ics", { token: currentToken, blob: true })
+    : api("/api/download?" + signedQuery(currentOrderId, currentDownloadSig), { blob: true });
+  req.then(function(res){
     btn.disabled = false;
     if (!res.ok || !res.blob){
       showMessage("plan-message", res.networkError || apiErrorText(res.status, res.data,
@@ -916,12 +943,17 @@ function downloadIcs(){
   });
 }
 function privateLink(){
+  if (currentOrderId && currentDownloadSig){
+    return window.location.origin + window.location.pathname + "?" + signedQuery(currentOrderId, currentDownloadSig);
+  }
   /* The token rides in the fragment, which browsers do not send to servers
      or write into server logs. It is still a key, so the page says so. */
   return window.location.origin + window.location.pathname + "#token=" + encodeURIComponent(currentToken);
 }
 function copyLink(){
-  if (!currentToken){ showMessage("plan-message", "Open your plan from your private link first."); return; }
+  if (!currentToken && !(currentOrderId && currentDownloadSig)){
+    showMessage("plan-message", "Open your plan from your private link first."); return;
+  }
   var link = privateLink();
   var done = function(){
     showMessage("plan-message", "Private link copied. Anyone with this link can open your plan, so keep it somewhere only you can see.");
@@ -953,8 +985,8 @@ var LEGAL = {
     "Results vary from person to person. No result is promised, including weight loss, strength gains, or any change to your health." ] },
   terms: { title: "Terms", body: [
     "FitYear is sold by Eve Count as a single digital plan. One payment buys one personalised 52 week plan, delivered on this site with a calendar file and a printable copy. There is no subscription and nothing renews.",
-    "The standard price is US$19 one-time. The first 100 buyers pay a founding price of US$9. The checkout page shows the price that applies to you before you pay, and that is the price you are charged.",
-    "Your plan is for your own personal use. Please do not resell it, publish it, or share your private re-download link. Anyone with that link can open your plan, so keep it private. We may not be able to recover a plan if the link and the browser you bought in are both lost.",
+    "The price is US$19 one-time. The checkout page shows that price before you pay, and that is the price you are charged.",
+    "Your plan is for your own personal use. Please do not resell it, publish it, or share your private re-download link or emailed download link. Anyone with that link can open your plan, so keep it private. After payment we email a signed download link to the address collected by Stripe.",
     "The plan is generated from the answers you give. If your answers change, or your life does, the plan does not update itself. Check the free preview, including week 1 in full, before you pay.",
     "We may refuse to sell a plan where the safety answers say a general plan is not appropriate. That refusal is not a medical judgement about you. It is us staying inside what a general plan can safely do." ] },
   refunds: { title: "Refunds", body: [
@@ -982,6 +1014,7 @@ function parseLocation(){
   return {
     token: hashParams.get("token") || hashParams.get("accessToken") || null,
     orderId: search.get("orderId") || search.get("order_id") || hashParams.get("orderId") || null,
+    sig: search.get("sig") || hashParams.get("sig") || null,
     success: /^#\/?success/.test(hash) || ["success","paid","complete","completed"].indexOf(flag) !== -1,
     cancel: /^#\/?cancel/.test(hash) || ["cancel","cancelled","canceled"].indexOf(flag) !== -1
   };
@@ -997,6 +1030,10 @@ function route(){
   }
   if (here.token && !here.success && !here.orderId){
     fetchPlan(here.token);              /* a private re-download link */
+    return;
+  }
+  if (here.orderId && here.sig){
+    fetchSignedPlan(here.orderId, here.sig); /* emailed HMAC download link */
     return;
   }
   if (here.success || here.orderId){
@@ -1033,7 +1070,8 @@ $("btn-status-home").addEventListener("click", function(){ showScreen("hero"); }
 $("btn-status-retry").addEventListener("click", function(){
   var stored = storageGet(STORAGE_ORDER) || {};
   var token = currentToken || stored.accessToken;
-  if (currentOrderId || stored.orderId) pollOrder(currentOrderId || stored.orderId, token, 0);
+  if (currentOrderId && currentDownloadSig) fetchSignedPlan(currentOrderId, currentDownloadSig);
+  else if (currentOrderId || stored.orderId) pollOrder(currentOrderId || stored.orderId, token, 0);
   else if (token) fetchPlan(token);
 });
 document.querySelectorAll("[data-legal]").forEach(function(b){

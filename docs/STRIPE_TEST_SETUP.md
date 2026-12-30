@@ -33,10 +33,11 @@ test-mode context are returned. Only then:
    - one FitYear product, noting FitYear is a working name; honest
      description: a personalised 52-week workout calendar, general
      planning, not coaching or medical advice;
-   - one-time standard price: USD 19.00 (1900 cents);
-   - one-time founding price: USD 9.00 (900 cents), first 100 enforced
-     server-side by the app, not by a Stripe subscription.
-   No subscription, trial, live product/price/link, or charge.
+   - one active one-time price: USD 19.00 (1900 cents).
+   The earlier US$9 founding price stays unused unless Gwen turns that
+   offer back on. No subscription, trial, live product/price/link, or
+   charge. Live IDs recorded later: product `prod_VtiwuOLRVGwDC5`, price
+   `price_1UrvUBJX7P4FcFtYqFdQTrpK`.
 4. Read the product and both prices back and record only their non-secret
    IDs, account name, and mode here.
 5. The reviewed connector write operations include `PostProducts` and
