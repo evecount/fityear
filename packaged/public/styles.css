@@ -11,7 +11,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
 .screen{display:none;flex-direction:column;flex:1}
 .screen.active{display:flex}
 .brand{display:flex;align-items:center;gap:10px;margin-bottom:34px}
-.brand .dot{width:14px;height:14px;border-radius:50%;background:var(--accent)}
+.brand .logo{width:40px;height:40px;border-radius:50%;display:block;flex:0 0 40px;object-fit:cover}
 .brand .name{font-weight:800;font-size:1.05rem;letter-spacing:.02em}
 h1{font-size:2.35rem;line-height:1.08;font-weight:800;letter-spacing:-.01em}
 h1.smaller{font-size:2rem}
