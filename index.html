@@ -3,635 +3,197 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="FitYear builds a 52 week general fitness plan around your actual life. One payment, no subscription.">
+<meta property="og:title" content="FitYear">
+<meta property="og:url" content="https://evecount.github.io/fityear/">
+<meta property="og:description" content="A year of workouts built around your actual life. Free Week 1 preview, then US$19 one-time for all 52 weeks.">
+<meta property="og:image" content="https://evecount.github.io/fityear/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#faf5ef">
+<link rel="icon" href="./favicon.png" type="image/png" sizes="64x64">
+<link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <title>FitYear: a year of workouts built around your actual life</title>
-<style>
-  :root{
-    --bg:#faf5ef;
-    --card:#ffffff;
-    --ink:#211c16;
-    --muted:#7a6f63;
-    --line:#eadfd2;
-    --accent:#e4572e;
-    --accent-soft:#fdeee7;
-    --good:#2e7d5b;
-    --radius:24px;
-  }
-  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html{font-size:16px}
-  body{
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    background:var(--bg);color:var(--ink);
-    min-height:100vh;
-  }
-  .phone{
-    max-width:430px;margin:0 auto;min-height:100vh;
-    padding:28px 20px 40px;
-    display:flex;flex-direction:column;
-  }
-  /* ---------- hero ---------- */
-  .brand{display:flex;align-items:center;gap:10px;margin-bottom:34px}
-  .brand .dot{width:14px;height:14px;border-radius:50%;background:var(--accent)}
-  .brand .name{font-weight:800;font-size:1.05rem;letter-spacing:.02em}
-  h1{font-size:2.35rem;line-height:1.08;font-weight:800;letter-spacing:-.01em}
-  h1 .hl{color:var(--accent)}
-  .sub{margin-top:14px;font-size:1.06rem;line-height:1.5;color:var(--muted);max-width:32ch}
-  .hero-card{
-    margin-top:28px;background:var(--ink);color:#fff;border-radius:var(--radius);
-    padding:22px 22px 18px;
-  }
-  .hero-card .kicker{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;opacity:.65;font-weight:700}
-  .hero-card ul{list-style:none;margin-top:12px}
-  .hero-card li{padding:9px 0;border-top:1px solid rgba(255,255,255,.14);font-size:.98rem;line-height:1.45}
-  .hero-card li:first-of-type{border-top:none}
-  .hero-card b{color:#ffb59d;font-weight:700}
-  /* ---------- buttons ---------- */
-  .cta{
-    margin-top:auto;padding-top:28px;
-  }
-  button{
-    font:inherit;cursor:pointer;border:none;background:none;color:inherit;
-  }
-  .btn-primary{
-    width:100%;background:var(--accent);color:#fff;font-weight:700;font-size:1.05rem;
-    padding:17px 20px;border-radius:999px;min-height:56px;
-    box-shadow:0 8px 20px rgba(228,87,46,.28);
-  }
-  .btn-primary:disabled{opacity:.35;box-shadow:none}
-  .btn-ghost{
-    width:100%;padding:14px 20px;font-weight:600;color:var(--muted);font-size:.98rem;min-height:48px;
-  }
-  .btn-row{display:flex;gap:10px}
-  .btn-row .btn-back{
-    flex:0 0 104px;background:#fff;border:1.5px solid var(--line);border-radius:999px;
-    font-weight:700;min-height:56px;font-size:1rem;
-  }
-  .btn-row .btn-primary{flex:1}
-  /* ---------- interview ---------- */
-  .dots{display:flex;gap:6px;margin-bottom:26px}
-  .dots span{height:6px;flex:1;border-radius:99px;background:var(--line)}
-  .dots span.on{background:var(--accent)}
-  .q-kicker{font-size:.8rem;letter-spacing:.13em;text-transform:uppercase;color:var(--accent);font-weight:800;margin-bottom:10px}
-  h2{font-size:1.65rem;line-height:1.18;font-weight:800}
-  .q-sub{margin-top:10px;color:var(--muted);line-height:1.5;font-size:1rem}
-  .opts{margin-top:24px;display:flex;flex-direction:column;gap:12px}
-  .opt{
-    display:flex;align-items:center;gap:14px;text-align:left;width:100%;
-    background:var(--card);border:2px solid var(--line);border-radius:20px;
-    padding:17px 18px;min-height:60px;font-size:1.02rem;font-weight:600;line-height:1.35;
-  }
-  .opt .hint{display:block;font-weight:400;color:var(--muted);font-size:.88rem;margin-top:2px}
-  .opt.sel{border-color:var(--accent);background:var(--accent-soft)}
-  .opt .tick{
-    margin-left:auto;flex:0 0 26px;width:26px;height:26px;border-radius:50%;
-    border:2px solid var(--line);display:flex;align-items:center;justify-content:center;
-    color:#fff;font-size:.85rem;font-weight:800;
-  }
-  .opt.sel .tick{background:var(--accent);border-color:var(--accent)}
-  .months{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:24px}
-  .months .opt{justify-content:center;text-align:center;padding:14px 6px;min-height:52px;font-size:.98rem}
-  .field{margin-top:20px}
-  .field label{display:block;font-weight:700;margin-bottom:8px;font-size:.95rem}
-  select{
-    width:100%;font:inherit;padding:15px 16px;border-radius:16px;border:2px solid var(--line);
-    background:#fff;min-height:56px;font-size:1rem;
-  }
-  /* ---------- result ---------- */
-  .screen{display:none;flex-direction:column;flex:1}
-  .screen.active{display:flex}
-  .card{
-    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
-    padding:20px;margin-top:16px;
-  }
-  .card h3{font-size:1.12rem;font-weight:800;margin-bottom:8px}
-  .card p{color:var(--muted);line-height:1.55;font-size:.97rem}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-  .chip{background:var(--accent-soft);color:var(--ink);border-radius:999px;padding:7px 13px;font-size:.86rem;font-weight:600}
-  .rule{padding:13px 0;border-top:1px solid var(--line)}
-  .rule:first-of-type{border-top:none;padding-top:4px}
-  .rule .rname{font-weight:800;font-size:1rem}
-  .rule .rtext{color:var(--muted);line-height:1.5;font-size:.94rem;margin-top:3px}
-  .legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px}
-  .legend span{display:flex;align-items:center;gap:6px;font-size:.84rem;color:var(--muted);font-weight:600}
-  .legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
-  svg{width:100%;height:auto;display:block}
-  .month-block{margin-top:18px}
-  .month-block h4{font-size:1rem;font-weight:800;margin-bottom:6px}
-  .week-row{
-    display:flex;gap:10px;align-items:baseline;padding:9px 2px;border-top:1px solid var(--line);
-    font-size:.92rem;line-height:1.4;
-  }
-  .week-row .wn{flex:0 0 52px;font-weight:800;color:var(--accent);font-size:.85rem}
-  .week-row .wf{flex:1}
-  .week-row .wf .meta{color:var(--muted);font-size:.84rem}
-  .flag{
-    flex:0 0 auto;font-size:.72rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
-    padding:4px 8px;border-radius:999px;background:#f3e9dc;color:#8a6d3b;
-  }
-  .flag.life{background:#fdeee7;color:var(--accent)}
-  .flag.test{background:#e5f2ec;color:var(--good)}
-  .paywall{background:var(--ink);color:#fff}
-  .paywall p{color:rgba(255,255,255,.75)}
-  .paywall .price{font-size:1.5rem;font-weight:800;margin-top:10px;color:#fff}
-  footer{margin-top:30px;text-align:center;color:var(--muted);font-size:.82rem}
-  .scroll-note{color:var(--muted);font-size:.88rem;margin-top:10px}
-</style>
+<link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 <div class="phone">
 
   <!-- ============ SCREEN: HERO ============ -->
-  <section class="screen active" id="screen-hero">
-    <div class="brand"><span class="dot"></span><span class="name">FitYear</span></div>
-    <h1>A year of workouts built around <span class="hl">your actual life.</span></h1>
+  <section class="screen active" id="screen-hero" aria-labelledby="hero-title">
+    <div class="brand"><img class="logo" src="./logo-512.png" width="40" height="40" alt=""><span class="name">FitYear</span></div>
+    <h1 id="hero-title">A year of workouts built around <span class="hl">your actual life.</span></h1>
     <p class="sub">Answer a short interview about your days, your milestones and the ways past plans fell apart. FitYear builds the year around all of it.</p>
     <div class="hero-card">
       <div class="kicker">How it works</div>
       <ul>
-        <li><b>1.</b> A 3 minute interview. No fitness jargon.</li>
-        <li><b>2.</b> A 52 week plan in 4 week blocks, using styles you actually enjoy.</li>
-        <li><b>3.</b> Busy months get lighter weeks, not guilt. Your failure patterns get named workarounds.</li>
+        <li><b>1.</b> A short interview, plus a few safety questions. No fitness jargon.</li>
+        <li><b>2.</b> A free preview of your year, with your first week in full.</li>
+        <li><b>3.</b> If you like it, one payment unlocks all 52 weeks. Busy months get lighter weeks, not guilt.</li>
       </ul>
     </div>
+    <div class="card honest">
+      <h3>The honest bit</h3>
+      <p>FitYear is general fitness planning for adults. It is not medical advice, not a diagnosis, and not personal coaching. Nobody is watching your form or adjusting your plan as you go. We make no promises about weight loss or any other result. What you get is a clear, realistic year of sessions you can follow, adapt, or skip when life says so.</p>
+      <p class="price-line"><strong>US$19 one-time.</strong> No subscription, ever.</p>
+    </div>
     <div class="cta">
-      <button class="btn-primary" id="btn-start">Start the interview</button>
-      <p class="scroll-note" style="text-align:center">One plan. One year. Yours.</p>
+      <button class="btn-primary" id="btn-start" type="button">Start the interview</button>
+      <p class="scroll-note center">Free preview first. Pay only if it fits your life.</p>
     </div>
   </section>
 
   <!-- ============ SCREEN: INTERVIEW ============ -->
-  <section class="screen" id="screen-interview">
-    <div class="dots" id="dots"></div>
+  <section class="screen" id="screen-interview" aria-labelledby="q-title">
+    <div class="dots" id="dots" aria-hidden="true"></div>
     <div class="q-kicker" id="q-kicker"></div>
-    <h2 id="q-title"></h2>
+    <h2 id="q-title" tabindex="-1"></h2>
     <p class="q-sub" id="q-sub"></p>
     <div id="q-body"></div>
+    <p class="form-error" id="interview-error" role="alert" hidden></p>
     <div class="cta">
       <div class="btn-row">
-        <button class="btn-back" id="btn-back">Back</button>
-        <button class="btn-primary" id="btn-next">Continue</button>
+        <button class="btn-back" id="btn-back" type="button">Back</button>
+        <button class="btn-primary" id="btn-next" type="button">Continue</button>
       </div>
     </div>
   </section>
 
-  <!-- ============ SCREEN: RESULT ============ -->
-  <section class="screen" id="screen-result">
-    <div class="brand"><span class="dot"></span><span class="name">FitYear</span></div>
-    <h1 style="font-size:2rem">Your year, <span class="hl">at a glance.</span></h1>
+  <!-- ============ SCREEN: FREE PREVIEW ============ -->
+  <section class="screen" id="screen-result" aria-labelledby="result-title">
+    <div class="brand"><img class="logo" src="./logo-512.png" width="40" height="40" alt=""><span class="name">FitYear</span></div>
+    <h1 class="smaller" id="result-title" tabindex="-1">Your year, <span class="hl">at a glance.</span></h1>
     <p class="sub" id="result-summary"></p>
     <div class="chips" id="result-chips"></div>
 
-    <div class="card">
-      <h3>Your year in phases</h3>
-      <p>Each month is coloured by the training block that runs through it. Blocks change every 4 weeks, and every 4th week is a lighter deload week.</p>
-      <div style="margin-top:14px" id="ribbon"></div>
-      <div class="legend" id="ribbon-legend"></div>
+    <div class="card notice" id="screening-notice" hidden>
+      <h3 id="screening-title">Before you start</h3>
+      <p id="screening-message"></p>
+      <ul id="screening-reasons" class="plain-list"></ul>
     </div>
 
-    <div class="card">
-      <h3>Your weekly rhythm</h3>
-      <p id="rhythm-note"></p>
-      <div style="margin-top:14px" id="rhythm"></div>
-    </div>
+    <div id="preview-body">
+      <div class="card" id="card-ribbon">
+        <h3>Your year in phases</h3>
+        <p>Each month is coloured by the training block that runs through it. Blocks change every 4 weeks, and every 4th week is a lighter deload week.</p>
+        <div class="diagram" id="ribbon"></div>
+        <div class="legend" id="ribbon-legend"></div>
+      </div>
 
-    <div class="card">
-      <h3>Your plan, your rules</h3>
-      <p>These come straight from your interview. They are built into the weeks below, not bolted on.</p>
-      <div id="rules" style="margin-top:8px"></div>
-    </div>
+      <div class="card" id="card-rhythm">
+        <h3>Your weekly rhythm</h3>
+        <p id="rhythm-note"></p>
+        <div class="diagram" id="rhythm"></div>
+      </div>
 
-    <div class="card">
-      <h3>Week by week</h3>
-      <p>All 52 weeks. Life weeks are the minimum viable version for your busy stretches. Test weeks are simple check-ins so you can see progress.</p>
-      <div id="weeks"></div>
-    </div>
+      <div class="card" id="card-counts">
+        <h3>The shape of the year</h3>
+        <div id="counts" class="counts"></div>
+      </div>
 
-    <div class="card paywall">
-      <h3>Like what you see?</h3>
-      <p>Your full personal plan unlocks with a single one-time payment. No subscription.</p>
-      <div class="price">US$19 one-time</div>
-      <p>Founding price: US$9 for the first 100 buyers.</p>
+      <div class="card" id="card-rules">
+        <h3>Your plan, your rules</h3>
+        <p>These come straight from your interview. They are built into the weeks, not bolted on.</p>
+        <div id="rules" class="rules"></div>
+      </div>
+
+      <div class="card" id="card-sample">
+        <h3>Week 1, in full</h3>
+        <p>This is a real week from your plan, exactly as the paid weeks are written. Open a session to see the warmup, the main work, the low impact swaps and the stop rules.</p>
+        <div id="sample-weeks"></div>
+        <p class="remaining"><strong>The remaining 51 weeks are in the paid plan.</strong> This free preview shows week 1 only.</p>
+      </div>
+
+      <div class="card paywall" id="card-paywall">
+        <h3>Like what you see?</h3>
+        <p>The full plan has all 52 weeks with every session written out, a calendar file you can import, and a printable copy. One payment. No subscription, no account to manage.</p>
+        <div class="price">US$19 one-time</div>
+        <p>The checkout page shows US$19 before you pay. After payment, Stripe brings you straight back here and your full 52-week plan opens on this page.</p>
+        <button class="btn-primary" id="btn-checkout" type="button">Unlock Full 52-Week Plan — US$19 (One-Time)</button>
+        <p class="scroll-note" id="paid-note" hidden>Already paid? Your plan unlocks as soon as Stripe returns you here. If it did not, email gwen@evecount.com with your Stripe receipt.</p>
+        <p class="form-error light" id="checkout-error" role="alert" hidden></p>
+      </div>
     </div>
 
     <div class="cta">
-      <button class="btn-primary" id="btn-edit">Edit my answers</button>
-      <button class="btn-ghost" id="btn-restart">Start over</button>
+      <button class="btn-ghost bordered" id="btn-edit" type="button">Edit my answers</button>
+      <button class="btn-ghost" id="btn-restart" type="button">Start over</button>
     </div>
   </section>
 
-  <footer>A demo by Eve Count.</footer>
+  <!-- ============ SCREEN: STATUS ============ -->
+  <section class="screen" id="screen-status" aria-labelledby="status-title">
+    <div class="brand"><img class="logo" src="./logo-512.png" width="40" height="40" alt=""><span class="name">FitYear</span></div>
+    <h1 class="smaller" id="status-title" tabindex="-1">One moment.</h1>
+    <p class="sub" id="status-message" role="status" aria-live="polite">Checking your order.</p>
+    <div class="cta">
+      <button class="btn-primary" id="btn-status-retry" type="button" hidden>Check again</button>
+      <button class="btn-ghost" id="btn-status-home" type="button">Back to the start</button>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN: PAID PLAN ============ -->
+  <section class="screen" id="screen-plan" aria-labelledby="plan-title">
+    <div class="brand"><img class="logo" src="./logo-512.png" width="40" height="40" alt=""><span class="name">FitYear</span></div>
+    <h1 class="smaller" id="plan-title" tabindex="-1">Your year, <span class="hl">all of it.</span></h1>
+    <p class="sub" id="plan-summary"></p>
+    <div class="chips" id="plan-chips"></div>
+
+    <div class="card no-print" id="card-downloads">
+      <h3>Take it with you</h3>
+      <p>Download the calendar file for all 52 weeks, download the PDF, or print the whole plan and save it as a PDF.</p>
+      <div class="stack">
+        <button class="btn-primary" id="btn-ics" type="button">Download calendar (.ics)</button>
+        <button class="btn-secondary" id="btn-pdf" type="button">Download 52-week PDF</button>
+        <button class="btn-secondary" id="btn-print" type="button">Print / save PDF</button>
+        
+      </div>
+      <p class="warn">Your unlock is saved in this browser. If you clear it or switch browsers, come back to this page and redo the short interview to regenerate the same plan.</p>
+      <p class="form-error" id="plan-message" role="status" aria-live="polite" hidden></p>
+    </div>
+
+    <div class="card" id="card-plan-rhythm">
+      <h3>Your weekly rhythm</h3>
+      <div class="diagram" id="plan-rhythm"></div>
+    </div>
+
+    <div class="card" id="card-plan-rules">
+      <h3>Your plan, your rules</h3>
+      <div id="plan-rules" class="rules"></div>
+    </div>
+
+    <div id="plan-weeks"></div>
+
+    <div class="card disclaimer">
+      <h3>Please read this</h3>
+      <p>FitYear is general fitness planning for adults. It is not medical advice, not a diagnosis, and not personal coaching. It does not know your medical history beyond the short safety questions in the interview, and nobody is monitoring you as you train.</p>
+      <p>Stop a session and get medical help if you have chest pain or pressure, severe breathlessness, dizziness, fainting, or pain that feels sharp, sudden, or wrong. If something keeps hurting, talk to a clinician or a qualified physiotherapist before you push through it. Use the low impact swaps whenever you need them. Skipping a session is always an option.</p>
+      <p>Results vary from person to person and no result, including weight loss, is promised.</p>
+    </div>
+  </section>
+
+  <footer class="no-print">
+    <p>FitYear by Eve Count. General fitness planning for adults, not medical advice.</p>
+    <p>Digital product — instant access after payment, no refunds after download. Support: <a href="mailto:gwen@evecount.com">gwen@evecount.com</a>.</p>
+    <p class="footer-links">
+      <button class="linklike" type="button" data-legal="disclaimer">Disclaimer</button>
+      <button class="linklike" type="button" data-legal="terms">Terms</button>
+      <button class="linklike" type="button" data-legal="refunds">Refunds</button>
+    </p>
+  </footer>
 </div>
 
-<script>
-"use strict";
-/* ================= data ================= */
-var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-var MONTH_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+<dialog id="legal-dialog" aria-labelledby="legal-title">
+  <h2 id="legal-title"></h2>
+  <div id="legal-body"></div>
+  <button class="btn-primary" id="btn-legal-close" type="button">Close</button>
+</dialog>
 
-var STYLE_TO_MODALITY = {
-  "strength": "Strength",
-  "running": "Zone 2 Running",
-  "walking": "Rucking and Walks",
-  "yoga": "Mobility and Yoga",
-  "hiit": "Intervals",
-  "cycling": "Cycling Base",
-  "swimming": "Swimming",
-  "dance": "Dance Cardio"
-};
-var MODALITY_COLORS = {
-  "Strength": "#e4572e",
-  "Zone 2 Running": "#2e7d5b",
-  "Rucking and Walks": "#8a6d3b",
-  "Mobility and Yoga": "#7a5ea8",
-  "Intervals": "#c22f4e",
-  "Cycling Base": "#2563a8",
-  "Swimming": "#1f8a9e",
-  "Dance Cardio": "#d63384",
-  "Full Body Basics": "#e4572e",
-  "Steady Base": "#2e7d5b",
-  "Move and Breathe": "#7a5ea8"
-};
-
-var STEPS = [
-  {
-    id: "pattern", kicker: "Your days", type: "single",
-    title: "What do your days look like?",
-    sub: "Your plan has to fit the life you already have, not the other way round.",
-    options: [
-      { v: "early", label: "Early bird", hint: "Up before most people, free in the mornings" },
-      { v: "desk", label: "9 to 5 desk", hint: "Set hours, evenings are yours" },
-      { v: "shifts", label: "Shift work", hint: "Rotating hours, no two weeks the same" },
-      { v: "irregular", label: "Irregular", hint: "Freelance, caregiving, or just unpredictable" }
-    ]
-  },
-  {
-    id: "days", kicker: "The honest number", type: "single",
-    title: "How many days a week can you really train?",
-    sub: "Not the ideal week. The normal, slightly messy one.",
-    options: [
-      { v: 2, label: "2 days" },
-      { v: 3, label: "3 days" },
-      { v: 4, label: "4 days" },
-      { v: 5, label: "5 days" }
-    ]
-  },
-  {
-    id: "length", kicker: "Session length", type: "single",
-    title: "How long is a session you will actually do?",
-    sub: "Short and done beats long and skipped.",
-    options: [
-      { v: 20, label: "20 minutes", hint: "In, out, on with the day" },
-      { v: 40, label: "40 minutes", hint: "A proper session with room to breathe" },
-      { v: 60, label: "60 minutes", hint: "The full works" }
-    ]
-  },
-  {
-    id: "equipment", kicker: "What you have", type: "single",
-    title: "What equipment can you use?",
-    sub: "The plan only uses what is already within reach.",
-    options: [
-      { v: "none", label: "Just me", hint: "Bodyweight, a floor, a door frame" },
-      { v: "home", label: "Home dumbbells", hint: "A pair of dumbbells or bands at home" },
-      { v: "gym", label: "Full gym", hint: "Machines, racks, the lot" }
-    ]
-  },
-  {
-    id: "styles", kicker: "The fun part", type: "multi", min: 1,
-    title: "Which styles do you actually enjoy?",
-    sub: "Pick as many as you like. Your year rotates through these, so pick ones you would not dread.",
-    options: [
-      { v: "strength", label: "Strength" },
-      { v: "running", label: "Running" },
-      { v: "walking", label: "Walking and rucking" },
-      { v: "yoga", label: "Yoga and mobility" },
-      { v: "hiit", label: "HIIT" },
-      { v: "cycling", label: "Cycling" },
-      { v: "swimming", label: "Swimming" },
-      { v: "dance", label: "Dance" }
-    ]
-  },
-  {
-    id: "milestones", kicker: "Your year", type: "milestones",
-    title: "Any big life moments this year?",
-    sub: "The plan bends around these instead of pretending they will not happen.",
-    options: [
-      { v: "job", label: "New job" },
-      { v: "wedding", label: "Wedding" },
-      { v: "baby", label: "Baby on the way" },
-      { v: "move", label: "Big move" },
-      { v: "exams", label: "Exams" },
-      { v: "trip", label: "Big trip" },
-      { v: "none", label: "None of these" }
-    ]
-  },
-  {
-    id: "busy", kicker: "Busy seasons", type: "months",
-    title: "Which months get busy?",
-    sub: "Work peaks, family season, festive season, whatever swallows your time. Tap the months. These become lighter life weeks in your plan.",
-    options: []
-  },
-  {
-    id: "failures", kicker: "The honest bit", type: "multi", min: 1,
-    title: "Why did past attempts fall apart?",
-    sub: "No judgement. Each one you pick becomes a rule built into your plan.",
-    options: [
-      { v: "allornothing", label: "All or nothing mindset", hint: "One missed day and the whole plan felt ruined" },
-      { v: "boredom", label: "Boredom", hint: "Same routine until it felt like a chore" },
-      { v: "notime", label: "No time", hint: "Sessions were too long for real life" },
-      { v: "injury", label: "Injury or pain", hint: "Something started hurting and I stopped" },
-      { v: "motivation", label: "Motivation dipped", hint: "Results slowed down and so did I" },
-      { v: "lifebusy", label: "Life got busy", hint: "Work, family, everything at once" },
-      { v: "gymshy", label: "The gym felt intimidating", hint: "Never quite comfortable walking in" }
-    ]
-  },
-  {
-    id: "level", kicker: "Starting point", type: "single",
-    title: "Where are you starting from?",
-    sub: "The first block meets you here.",
-    options: [
-      { v: "zero", label: "Starting from zero", hint: "It has been a while, or never really started" },
-      { v: "base", label: "Some base", hint: "I move a bit, just not in a plan" },
-      { v: "experienced", label: "Experienced", hint: "I train already and want structure" }
-    ]
-  }
-];
-
-/* ================= state ================= */
-var answers = {};
-var stepIndex = 0;
-
-function $(id){ return document.getElementById(id); }
-function showScreen(name){
-  var screens = document.querySelectorAll(".screen");
-  for (var i = 0; i < screens.length; i++) screens[i].classList.remove("active");
-  $("screen-" + name).classList.add("active");
-  window.scrollTo(0, 0);
-}
-
-/* ================= interview rendering ================= */
-function renderDots(){
-  var html = "";
-  for (var i = 0; i < STEPS.length; i++){
-    html += "<span class='" + (i <= stepIndex ? "on" : "") + "'></span>";
-  }
-  $("dots").innerHTML = html;
-}
-
-function currentValid(){
-  var step = STEPS[stepIndex];
-  var a = answers[step.id];
-  if (step.type === "single") return a !== undefined && a !== null;
-  if (step.type === "multi") return Array.isArray(a) && a.length >= (step.min || 1);
-  if (step.type === "milestones"){
-    if (!Array.isArray(a) || a.length < 1) return false;
-    if (a.indexOf("none") === -1 && !answers.milestoneMonth) return false;
-    return true;
-  }
-  if (step.type === "months") return true; /* zero busy months is a valid answer */
-  return false;
-}
-
-function renderStep(){
-  var step = STEPS[stepIndex];
-  renderDots();
-  $("q-kicker").textContent = "Question " + (stepIndex + 1) + " of " + STEPS.length + " · " + step.kicker;
-  $("q-title").textContent = step.title;
-  $("q-sub").textContent = step.sub;
-  var body = $("q-body");
-  body.innerHTML = "";
-
-  if (step.type === "months"){
-    var grid = document.createElement("div");
-    grid.className = "months";
-    MONTH_SHORT.forEach(function(m, idx){
-      var b = document.createElement("button");
-      b.className = "opt" + ((answers.busy || []).indexOf(idx) !== -1 ? " sel" : "");
-      b.textContent = m;
-      b.addEventListener("click", function(){
-        var arr = answers.busy || [];
-        var i = arr.indexOf(idx);
-        if (i === -1) arr.push(idx); else arr.splice(i, 1);
-        answers.busy = arr;
-        renderStep();
-      });
-      grid.appendChild(b);
-    });
-    body.appendChild(grid);
-  } else {
-    var list = document.createElement("div");
-    list.className = "opts";
-    step.options.forEach(function(opt){
-      var b = document.createElement("button");
-      var sel = false;
-      if (step.type === "single") sel = answers[step.id] === opt.v;
-      else sel = (answers[step.id] || []).indexOf(opt.v) !== -1;
-      b.className = "opt" + (sel ? " sel" : "");
-      b.innerHTML = "<span>" + opt.label + (opt.hint ? "<span class='hint'>" + opt.hint + "</span>" : "") + "</span><span class='tick'>" + (sel ? "✓" : "") + "</span>";
-      b.addEventListener("click", function(){
-        if (step.type === "single"){
-          answers[step.id] = opt.v;
-        } else {
-          var arr = answers[step.id] || [];
-          if (step.id === "milestones" && opt.v === "none"){
-            arr = ["none"];
-          } else {
-            var ni = arr.indexOf("none");
-            if (ni !== -1) arr.splice(ni, 1);
-            var i = arr.indexOf(opt.v);
-            if (i === -1) arr.push(opt.v); else arr.splice(i, 1);
-          }
-          answers[step.id] = arr;
-        }
-        renderStep();
-      });
-      list.appendChild(b);
-    });
-    body.appendChild(list);
-
-    if (step.type === "milestones" && (answers.milestones || []).indexOf("none") === -1 && (answers.milestones || []).length > 0){
-      var field = document.createElement("div");
-      field.className = "field";
-      var selHtml = "<label for='ms-month'>Which month does the biggest one land in?</label><select id='ms-month'><option value=''>Choose a month</option>";
-      MONTHS.forEach(function(m, idx){
-        selHtml += "<option value='" + idx + "'" + (answers.milestoneMonth === idx ? " selected" : "") + ">" + m + "</option>";
-      });
-      selHtml += "</select>";
-      field.innerHTML = selHtml;
-      body.appendChild(field);
-      $("ms-month").addEventListener("change", function(){
-        answers.milestoneMonth = this.value === "" ? null : parseInt(this.value, 10);
-        refreshNext();
-      });
-    }
-  }
-
-  $("btn-back").style.visibility = stepIndex === 0 ? "hidden" : "visible";
-  $("btn-next").textContent = stepIndex === STEPS.length - 1 ? "Build my year" : "Continue";
-  refreshNext();
-}
-
-function refreshNext(){ $("btn-next").disabled = !currentValid(); }
-
-/* ================= plan generation ================= */
-function monthOfWeek(week){ /* week 1..52 -> 0..11 */
-  var m = Math.floor((week - 1) * 12 / 52);
-  return Math.min(m, 11);
-}
-
-function buildPlan(a){
-  /* modalities from enjoyed styles, in a sensible rotation order */
-  var order = ["strength","running","walking","cycling","swimming","hiit","dance","yoga"];
-  var modalities = [];
-  order.forEach(function(k){
-    if ((a.styles || []).indexOf(k) !== -1) modalities.push(STYLE_TO_MODALITY[k]);
-  });
-  if (modalities.length === 0) modalities = ["Full Body Basics", "Steady Base", "Move and Breathe"];
-  if (modalities.length === 1) modalities.push("Mobility and Yoga" === modalities[0] ? "Full Body Basics" : "Mobility and Yoga");
-
-  var busy = a.busy || [];
-  var failures = a.failures || [];
-  var weeks = [];
-  for (var w = 1; w <= 52; w++){
-    var blockIdx = Math.floor((w - 1) / 4);
-    var focus = modalities[blockIdx % modalities.length];
-    var inBlock = (w - 1) % 4;
-    var isDeload = inBlock === 3;
-    var month = monthOfWeek(w);
-    var isLife = busy.indexOf(month) !== -1 || (a.milestoneMonth !== null && a.milestoneMonth !== undefined && month === a.milestoneMonth);
-    var isTest = failures.indexOf("motivation") !== -1 && w % 8 === 0;
-    var sessions, minutes, note;
-    if (isLife){
-      sessions = Math.min(2, a.days);
-      minutes = 10;
-      note = "Minimum viable week. Short floor sessions at home. Keeping the thread matters more than the volume.";
-    } else if (isDeload){
-      sessions = a.days;
-      minutes = a.length;
-      note = "Deload week. Same rhythm, lighter effort. This is where the last block sinks in.";
-    } else {
-      sessions = a.days;
-      minutes = a.length;
-      note = focus + " block, week " + (inBlock + 1) + " of 4. Build a little on last week.";
-    }
-    if (isTest && !isLife) note += " Milestone test this week: repeat your simple benchmark and write the number down.";
-    if (failures.indexOf("injury") !== -1 && !isLife) note += " Low impact swap flagged for every hard session.";
-    weeks.push({ n: w, month: month, focus: focus, sessions: sessions, minutes: minutes,
-                 deload: isDeload, life: isLife, test: isTest && !isLife, note: note });
-  }
-
-  /* training day pattern by number of days */
-  var patterns = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 5], 5: [0, 1, 2, 4, 5] };
-  var rhythmDays = patterns[a.days] || patterns[3];
-
-  /* workaround rules, named, from failure answers */
-  var rules = [];
-  failures.forEach(function(f){
-    if (f === "allornothing") rules.push({ name: "The Never Zero rule", text: "A 10 minute floor session always counts. A short day is a kept day, and kept days are what a year is made of." });
-    if (f === "boredom") rules.push({ name: "The Fresh Block rule", text: "Your training style changes every 4 weeks. Nothing runs long enough to go stale." });
-    if (f === "notime") rules.push({ name: "The Time Cap rule", text: "Sessions never run past your chosen " + a.length + " minutes, and every week has a 10 minute micro option in its back pocket." });
-    if (f === "injury") rules.push({ name: "The Low Impact Swap rule", text: "Every hard session in your plan ships with a low impact swap, flagged right in the week so you never have to improvise around pain." });
-    if (f === "motivation") rules.push({ name: "The Proof Points rule", text: "A simple milestone test every 8 weeks, written into the plan, so progress is a number you can see rather than a feeling you have to trust." });
-    if (f === "lifebusy") rules.push({ name: "The Life Week rule", text: "Busy months drop to a minimum viable week instead of a missed week. The plan bends so it does not break." });
-    if (f === "gymshy") rules.push({ name: "The Home First rule", text: "Your plan is built on " + (a.equipment === "gym" ? "the gear you are comfortable with" : "what you already have at home") + ". No audience, no commute, no walking into a room full of strangers." });
-  });
-  if (rules.length === 0) rules.push({ name: "The Keep It Simple rule", text: "Same days, same time, small steps up. Boring on paper, powerful over a year." });
-
-  return { weeks: weeks, rules: rules, rhythmDays: rhythmDays, modalities: modalities };
-}
-
-/* ================= result rendering ================= */
-function renderResult(){
-  var a = answers;
-  var plan = buildPlan(a);
-
-  var patternText = { early: "early starts", desk: "a 9 to 5 desk life", shifts: "shift work", irregular: "an irregular schedule" }[a.pattern];
-  var levelText = { zero: "starting from zero", base: "building on some base", experienced: "adding structure to experience" }[a.level];
-  $("result-summary").textContent = "52 weeks built for " + patternText + ": " + a.days + " days a week, " + a.length + " minutes a session, " + levelText + ".";
-  $("result-chips").innerHTML =
-    "<span class='chip'>" + a.days + " days a week</span>" +
-    "<span class='chip'>" + a.length + " min sessions</span>" +
-    "<span class='chip'>" + ({ none: "Bodyweight only", home: "Home dumbbells", gym: "Full gym" })[a.equipment] + "</span>" +
-    "<span class='chip'>" + plan.modalities.length + " rotating styles</span>";
-
-  /* phase ribbon: 12 month segments coloured by that month's dominant block focus */
-  var segW = 100 / 12;
-  var rects = "", legendMap = {};
-  for (var m = 0; m < 12; m++){
-    var firstWeek = plan.weeks.filter(function(wk){ return wk.month === m; })[0];
-    var color = MODALITY_COLORS[firstWeek.focus] || "#999";
-    legendMap[firstWeek.focus] = color;
-    rects += "<rect x='" + (m * segW) + "' y='0' width='" + (segW - 0.7) + "' height='34' rx='5' fill='" + color + "'><title>" + MONTHS[m] + ": " + firstWeek.focus + "</title></rect>";
-    rects += "<text x='" + (m * segW + segW / 2) + "' y='52' font-size='6.4' text-anchor='middle' fill='#7a6f63' font-weight='600'>" + MONTH_SHORT[m] + "</text>";
-  }
-  $("ribbon").innerHTML = "<svg viewBox='0 0 100 58' role='img' aria-label='Year phase ribbon'>" + rects + "</svg>";
-  $("ribbon-legend").innerHTML = Object.keys(legendMap).map(function(k){
-    return "<span><i style='background:" + legendMap[k] + "'></i>" + k + "</span>";
-  }).join("");
-
-  /* weekly rhythm strip */
-  var dayNames = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-  var timeHint = { early: "Sessions sit in the morning, before the day gets loud.",
-                   desk: "Sessions sit after work, same days each week so they become furniture.",
-                   shifts: "Anchor sessions to wake-up time, not clock time, so rotation cannot break them.",
-                   irregular: "Fixed days, flexible times. The day is the promise, the hour can move." }[a.pattern];
-  $("rhythm-note").textContent = timeHint;
-  var cells = "";
-  for (var d = 0; d < 7; d++){
-    var on = plan.rhythmDays.indexOf(d) !== -1;
-    cells += "<rect x='" + (d * 14.28) + "' y='0' width='12.6' height='30' rx='6' fill='" + (on ? "#e4572e" : "#eadfd2") + "'/>";
-    cells += "<text x='" + (d * 14.28 + 6.3) + "' y='44' font-size='6.2' text-anchor='middle' fill='" + (on ? "#211c16" : "#7a6f63") + "' font-weight='700'>" + dayNames[d] + "</text>";
-    if (on) cells += "<text x='" + (d * 14.28 + 6.3) + "' y='19' font-size='7' text-anchor='middle' fill='#ffffff' font-weight='800'>" + a.length + "m</text>";
-  }
-  $("rhythm").innerHTML = "<svg viewBox='0 0 100 48' role='img' aria-label='Weekly rhythm'>" + cells + "</svg>";
-
-  /* rules */
-  $("rules").innerHTML = plan.rules.map(function(r){
-    return "<div class='rule'><div class='rname'>" + r.name + "</div><div class='rtext'>" + r.text + "</div></div>";
-  }).join("");
-
-  /* weeks grouped by month */
-  var html = "";
-  for (var mm = 0; mm < 12; mm++){
-    html += "<div class='month-block'><h4>" + MONTHS[mm] + "</h4>";
-    plan.weeks.filter(function(wk){ return wk.month === mm; }).forEach(function(wk){
-      var flags = "";
-      if (wk.life) flags += "<span class='flag life'>Life week</span>";
-      if (wk.deload && !wk.life) flags += "<span class='flag'>Deload</span>";
-      if (wk.test) flags += "<span class='flag test'>Test week</span>";
-      html += "<div class='week-row'><span class='wn'>Wk " + wk.n + "</span>" +
-              "<span class='wf'><b>" + wk.focus + "</b> · " + wk.sessions + " x " + wk.minutes + " min" +
-              "<span class='meta'><br>" + wk.note + "</span></span>" + flags + "</div>";
-    });
-    html += "</div>";
-  }
-  $("weeks").innerHTML = html;
-
-  showScreen("result");
-}
-
-/* ================= wiring ================= */
-$("btn-start").addEventListener("click", function(){
-  stepIndex = 0;
-  showScreen("interview");
-  renderStep();
-});
-$("btn-back").addEventListener("click", function(){
-  if (stepIndex > 0){ stepIndex--; renderStep(); }
-});
-$("btn-next").addEventListener("click", function(){
-  if (!currentValid()) return;
-  if (stepIndex === STEPS.length - 1){ renderResult(); }
-  else { stepIndex++; renderStep(); }
-});
-$("btn-edit").addEventListener("click", function(){
-  stepIndex = 0;
-  showScreen("interview");
-  renderStep();
-});
-$("btn-restart").addEventListener("click", function(){
-  answers = {};
-  stepIndex = 0;
-  showScreen("hero");
-});
-</script>
+<script src="./core.js"></script>
+<script src="./app.js"></script>
 </body>
 </html>
